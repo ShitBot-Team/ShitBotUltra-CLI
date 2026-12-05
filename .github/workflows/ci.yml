@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  repository-checks:
+    name: Repository Baseline
+    runs-on: ubuntu-latest
+    outputs:
+      has_go: ${{ steps.detect.outputs.has_go }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required baseline files and Go module
+        id: detect
+        run: |
+          test -f LICENSE
+          test -f AGENTS.md
+          test -f plan.md
+          if [ -f go.mod ]; then
+            echo "has_go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_go=false" >> "$GITHUB_OUTPUT"
+            echo "No go.mod present yet; skipping Go build/test until CLI sources land."
+          fi
+
+  go:
+    name: Go (${{ matrix.os }})
+    needs: repository-checks
+    if: needs.repository-checks.outputs.has_go == 'true'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Vet, build, and test
+        shell: bash
+        run: |
+          go vet ./...
+          go build ./...
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            go test -race -count=1 ./...
+          else
+            go test -count=1 ./...
+          fi
