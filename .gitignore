@@ -1,0 +1,28 @@
+# Go binaries, workspaces & test outputs
+/go.work
+/go.work.sum
+*.exe
+*.test
+/bin/
+/dist/
+/coverage*
+
+# Runtime & config files
+/data/
+/secrets/
+/run/
+/cache/
+/logs/
+/backups/
+/imports/
+/updates/
+/config.yaml
+
+# IDE & OS metadata
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+Thumbs.db
